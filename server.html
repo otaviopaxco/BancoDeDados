@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cadastro de Alunos - Supabase</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f4f6f8;
+      color: #222;
+    }
+    .container {
+      width: min(950px, 94%);
+      margin: 30px auto;
+      background: #fff;
+      padding: 24px;
+      border-radius: 14px;
+      box-shadow: 0 8px 24px rgba(0,0,0,.10);
+    }
+    h1 { margin-top: 0; color: #0f8f60; }
+    .aviso {
+      background: #e9fff6;
+      border-left: 5px solid #3ecf8e;
+      padding: 12px;
+      margin-bottom: 18px;
+    }
+    form {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    label { font-weight: bold; }
+    input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      margin-top: 4px;
+    }
+    button {
+      grid-column: 1 / -1;
+      padding: 12px;
+      border: 0;
+      border-radius: 8px;
+      background: #0f8f60;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover { background: #0b704b; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+    th, td {
+      border-bottom: 1px solid #ddd;
+      padding: 10px;
+      text-align: left;
+    }
+    th { background: #f1f1f1; }
+    .erro { color: #b00020; font-weight: bold; }
+    @media (max-width: 700px) {
+      form { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>Cadastro de Alunos da Sala</h1>
+    <div class="aviso">
+      Troque a URL e a chave anon do Supabase antes de testar.
+    </div>
+
+    <form id="formAluno">
+      <label>
+        Nome do aluno
+        <input id="nome" type="text" placeholder="Ex.: Ana Silva" required />
+      </label>
+
+      <label>
+        Turma
+        <input id="turma" type="text" placeholder="Ex.: 2º DS" required />
+      </label>
+
+      <label>
+        E-mail
+        <input id="email" type="email" placeholder="aluno@email.com" />
+      </label>
+
+      <label>
+        Data de nascimento
+        <input id="dataNascimento" type="date" />
+      </label>
+
+      <button type="submit">Cadastrar aluno</button>
+    </form>
+
+    <h2>Alunos cadastrados</h2>
+    <p id="mensagem"></p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Nome</th>
+          <th>Turma</th>
+          <th>E-mail</th>
+          <th>Nascimento</th>
+        </tr>
+      </thead>
+      <tbody id="tabelaAlunos"></tbody>
+    </table>
+  </main>
+
+  <script>
+    // IMPORTANTE: Substitua com os dados do seu projeto Supabase
+    const SUPABASE_URL = "https://ejnlpytfurajmadheils.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_TrwGSy5sldCMNraQpYPAGQ_GLFTukVV";
+
+    const supabaseClient = supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_ANON_KEY
+    );
+
+    const form = document.getElementById("formAluno");
+    const tabelaAlunos = document.getElementById("tabelaAlunos");
+    const mensagem = document.getElementById("mensagem");
+
+    function mostrarMensagem(texto, erro = false) {
+      mensagem.textContent = texto;
+      mensagem.className = erro ? "erro" : "";
+    }
+
+    // Formata a data de AAAA-MM-DD para DD/MM/AAAA
+    function formatarData(dataIso) {
+      if (!dataIso) return "-";
+      const [ano, mes, dia] = dataIso.split("-");
+      return `${dia}/${mes}/${ano}`;
+    }
+
+    async function listarAlunos() {
+      const { data, error } = await supabaseClient
+        .from("alunos")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        mostrarMensagem("Erro ao listar alunos: " + error.message, true);
+        return;
+      }
+
+      tabelaAlunos.innerHTML = "";
+
+      data.forEach((aluno) => {
+        const linha = document.createElement("tr");
+        linha.innerHTML = `
+          <td>${aluno.nome}</td>
+          <td>${aluno.turma}</td>
+          <td>${aluno.email ?? "-"}</td>
+          <td>${formatarData(aluno.data_nascimento)}</td>
+        `;
+        tabelaAlunos.appendChild(linha);
+      });
+    }
+
+    form.addEventListener("submit", async (evento) => {
+      evento.preventDefault();
+
+      const novoAluno = {
+        nome: document.getElementById("nome").value.trim(),
+        turma: document.getElementById("turma").value.trim(),
+        email: document.getElementById("email").value.trim() || null,
+        data_nascimento: document.getElementById("dataNascimento").value || null
+      };
+
+      const { error } = await supabaseClient
+        .from("alunos")
+        .insert([novoAluno]);
+
+      if (error) {
+        mostrarMensagem("Erro ao cadastrar aluno: " + error.message, true);
+        return;
+      }
+
+      form.reset();
+      mostrarMensagem("Aluno cadastrado com sucesso!");
+      listarAlunos();
+    });
+
+    listarAlunos();
+  </script>
+</body>
+</html>
